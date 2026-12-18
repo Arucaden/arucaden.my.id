@@ -1,9 +1,9 @@
 ---
-title: "Database Atomicity: All or Nothing in Practice"
+title: "Database Atomicity: All or Nothing"
 date: 2026-11-26
-description: "Understanding the ATOMIC principle in databases, why partial writes break apps, and how to handle it in Laravel and TypeScript with Drizzle ORM."
+description: "Understanding the ATOMIC principle in databases, why partial writes break apps, and few examples."
 readTime: "6 min read"
-tags: ["Database", "Backend", "Laravel", "TypeScript", "Drizzle"]
+tags: ["Database", "Backend", "Laravel", "Drizzle"]
 ---
 
 ### Introduction
@@ -54,7 +54,7 @@ By default, most SQL databases run in auto-commit mode. Every standalone query i
 
 To make multiple operations succeed or fail together, you wrap them in a transaction (BEGIN, followed by COMMIT or ROLLBACK).
 
-### Example 1: Laravel ('DB::transaction')
+### Example 1: Laravel (DB::transaction)
 
 In Laravel, the cleanest way to enforce atomicity is using **DB::transaction()**. It opens a transaction, runs your closure, commits when the closure finishes, and automatically rolls back if any exception is thrown.
 
@@ -91,7 +91,7 @@ If you need manual control instead of a closure, Laravel also provides DB::begin
 
 ### Example 2: TypeScript with Drizzle ORM
 
-In TypeScript using Drizzle ORM, transactions follow a similar callback pattern with `db.transaction(async (tx) => { ... })`.
+In TypeScript using Drizzle ORM, transactions follow a similar callback pattern with **db.transaction(async (tx) => { ... })**.
 
 ```ts
 import { and, eq, gte, sql } from "drizzle-orm";
@@ -147,7 +147,7 @@ Even when people use transactions, a few habits quietly ruin them:
    Sending an email, calling a payment gateway webhook, or hitting a third-party REST API inside DB::transaction() causes two diseases:
    - Your database connection and row locks stay open while waiting on slow network calls.
    - If the database rolls back afterward, you cannot un-send an email or un-charge a card.
-   Keep external side effects outside the transaction, or queue them only after the commit succeeds (for example with `DB::afterCommit()` in Laravel).
+   Keep external side effects outside the transaction, or queue them only after the commit succeeds (for example with **DB::afterCommit()** in Laravel).
 
 ### Final Thoughts
 

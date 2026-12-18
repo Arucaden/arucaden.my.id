@@ -1,16 +1,14 @@
 ---
-title: "Knip: Finding Ghost Code and Unused Abstractions"
+title: "Knip: Keep Away Useless Things in TS"
 date: 2026-10-21
 description: "What Knip is, what it does, and how it helps clean up dead exports, unused types, and useless abstractions."
 readTime: "5 min read"
-tags: ["TypeScript", "Tooling", "Clean Code", "Web Dev"]
+tags: ["TypeScript", "Tooling", "Web Dev"]
 ---
 
 ### Introduction
 
-Declutter trash.
-
-When you start building a feature, maybe a user dashboard or an API integration. You create a **utils/** folder with a bunch of helper functions, you export 15 TypeScript interfaces for response payloads, you install a couple of npm packages to test something out, and you write abstractions because you think, "I might need this later."
+Says youre not lazy enough to start building a feature, maybe a user dashboard or an API integration. You create a **utils/** folder with a bunch of helper functions, you export 15 TypeScript interfaces for response payloads, you install a couple of npm packages to test something out, and you write abstractions because you think, "I might need this later."
 
 A few weeks pass. The requirements change, you refactor the feature, or you pivot. But those helper functions, exported types, and packages are still in your repository, nobody touch/see or ~sniff~ it.
 

@@ -1,0 +1,122 @@
+---
+title: "Unity .asmdef: Say No to Waiting for Domain Reload"
+date: 2026-12-10
+description: "What Unity Assembly Definitions (.asmdef) are, why it can improve compile times, and why it fixes messy dependencies."
+readTime: "8 min read"
+tags: ["Unity", "C#", "Game Dev", "Architecture"]
+---
+
+### Introduction
+
+Unity dev know this pain:
+
+Change one line in a random script -> Back to Unity -> wait 999 seconds for domain reload -> finally forgot what's different.
+
+At first, with 10 scripts, it feels instant. Once your project hits 100+ scripts, every tiny typo fix or Debug.Log feels like making coffee while Unity thinks about your life choices.
+
+Part of that problem is because Unity throws all your scripts into one giant bucket by default. Fixing that is what **Assembly Definition (.asmdef)** files are for.
+
+### What is .asmdef?
+
+By default, every C# script you drop inside Assets/ gets compiled into one big file called Assembly-CSharp.dll.
+
+That means your player movement script, enemy AI, pause menu, audio manager, etc. live inside the exact same compilation unit. If you change one single line inside PauseMenu.cs, Unity has to recompile the whole Assembly-CSharp.dll from scratch (including all scripts that you didn't even touch).
+
+An **Assembly Definition (.asmdef)** is just a config file you put inside a folder to tell Unity:
+
+> "Compile everything inside this folder (and its subfolders) as its own separate DLL."
+
+Once folders are split into separate assemblies, Unity only recompiles the assembly you changed (plus any assembly that directly depends on it).
+
+> - **why does it speed up compile time?** Because if you edit a UI script inside Game.UI, Unity does not need to recompile Game.Enemy or Game.Audio if neither of them depends on Game.UI.
+> - **why else would I bother?** Two big reasons: dependency rules and unit testing. If Game.Enemy does not reference Game.UI, it physically cannot compile if you accidentally write PauseMenu.Instance inside an enemy script. And Unity Test Runner actually requires .asmdef files so your test scripts don't end up inside your final game build.
+> - **why not use for game jam project?** Honestly, for tiny prototypes with 8 scripts, Assembly-CSharp is totally fine. Overhead isn't worth it when your whole game fits in one folder.
+
+### Case Study: Fixing a Messy Game Project
+
+Say you are building a mid-sized 2D action game. Right now everything sits under Assets/Scripts/ with zero .asmdef files:
+
+```text
+Assets/
+└── Scripts/
+    ├── Core/         (GameEvents.cs, SaveSystem.cs, ObjectPool.cs)
+    ├── Player/       (PlayerMovement.cs, PlayerHealth.cs, PlayerInput.cs)
+    ├── Enemy/        (EnemyAI.cs, EnemySpawner.cs, BossStateMachine.cs)
+    ├── Audio/        (AudioManager.cs, SFXPlayer.cs)
+    ├── UI/           (HealthBarUI.cs, PauseMenu.cs, InventoryUI.cs)
+    └── Tests/        (HealthTests.cs)
+```
+
+Everything compiles together, and worse, over a few months of rushing features, the code turned into spaghetti.
+
+#### Step 1: Split Into Feature Assemblies
+
+We right-click each main folder in Unity **Create -> Assembly Definition** and give them clear names:
+
+```text
+Assets/Scripts/
+├── Core/     -> Game.Core.asmdef
+├── Player/   -> Game.Player.asmdef
+├── Enemy/    -> Game.Enemy.asmdef
+├── Audio/    -> Game.Audio.asmdef
+├── UI/       -> Game.UI.asmdef
+└── Tests/    -> Game.Tests.Editor.asmdef
+```
+
+This .asmdef file is not magic, its just a small JSON file. For example, Game.Player.asmdef looks like this:
+
+```json
+{
+  "name": "Game.Player",
+  "rootNamespace": "Game.Player",
+  "references": [
+    "Game.Core"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "autoReferenced": true
+}
+```
+
+#### Step 2: Enforce One-Way Dependencies
+
+Now look at the dependency arrows:
+
+```text
+Game.UI      ── > Game.Player, Game.Core
+Game.Player  ── > Game.Core
+Game.Enemy   ── > Game.Core
+Game.Audio   ── > Game.Core
+Game.Core    ── > (depends on nothing)
+```
+
+And for Game.Tests.Editor.asmdef:
+- Check Editor only under Platforms so test code never ships in builds.
+- Reference `Game.Core and Game.Player (plus Unity's test framework assemblies).
+
+Results:
+1. Tweaking layout logic in InventoryUI.cs only recompiles Game.UI. Game.Core, Game.Player, and other scripts stay untouched.
+2. You can open Test Runner and unit-test PlayerHealth damage math in milliseconds without loading a whole gameplay scene.
+
+### Some Behavior that I know:
+
+A few gotchas that usually trip people up when setting up .asmdef:
+
+1. **Scripts inside .asmdef cannot see Assembly-CSharp**
+   If you import a random third-party plugin from the Asset Store that does **not** have its own .asmdef, that plugin stays in Assembly-CSharp. Meanwhile, your scripts inside cannot reference Assembly-CSharp, so you will get **namespace/type not found** errors.
+   *Fix*: Make a new .asmdef inside the third-party plugin's folder so your assemblies can explicitly reference it.
+
+2. **Splitting way too small**
+   Do not create 35 .asmdef files just because you have 35 folders. Every .asmdef adds a bit of build and metadata overhead. Split by feature or module, not per class.
+
+3. **Platform-specific Editor scripts**
+   If you write custom Inspector buttons or `MenuItem tools inside Game.Player, builds will fail unless wrapped in **#if UNITY_EDITOR**... or you can simply move Editor scripts into an Editor/ subfolder set to **Editor** platform only.
+
+### Final Thoughts
+
+**.asmdef** looks annoying at first because it forces you to define dependencies explicitly. When you refactor your code to use .asmdef files, you'll see what each module depends on and improve your reload times.
+
+---
+
+Thanks for reading!
