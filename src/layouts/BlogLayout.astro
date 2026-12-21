@@ -2,18 +2,39 @@
 import type { CollectionEntry } from 'astro:content';
 import '../styles/global.css';
 import SiteHead from '@components/SiteHead.astro';
-import ArticleContainer from '@components/ArticleContainer.astro';
-import BackButton from '@components/BackButton.astro';
+import ChaosBackdrop from '@components/Chaos/ChaosBackdrop.astro';
+import ColorPalettePicker from '@components/Navbar/ColorPalettePicker.svelte';
+
+interface NeighborPost {
+  slug: string;
+  title: string;
+  date: string;
+  readTime?: string;
+  tags: string[];
+}
 
 interface Props {
   entry: CollectionEntry<'blog'>;
+  prevPost?: NeighborPost | null;
+  nextPost?: NeighborPost | null;
+  totalPosts?: number;
 }
 
-const { entry } = Astro.props;
+const { entry, prevPost = null, nextPost = null, totalPosts = 0 } = Astro.props;
 const { title, description, date, image, tags = [], readTime } = entry.data;
-const { Content } = await entry.render();
+const { Content, headings } = await entry.render();
 
-const formattedDate = date ? date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '';
+const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
+
+const formattedDate = date
+  ? date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }).toUpperCase()
+  : '';
+
+function formatShortDate(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }).toUpperCase();
+}
 
 const metaDescription =
   description || `Blog post by Daffa Maulana Satria: ${title}`;
@@ -50,53 +71,253 @@ const blogJsonLd = {
     />
   </head>
 
-  <body class="crt-bg min-h-screen text-white custom-scroll antialiased selection:bg-main selection:text-black">
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 md:px-8 lg:px-12 xl:px-24 py-8 md:py-16">
-      <BackButton href="/#blogs" text="Back to Blog" />
+  <body class="crt-bg min-h-screen text-white custom-scroll antialiased selection:bg-main selection:text-[#08060B]">
+    <ChaosBackdrop />
 
-      <ArticleContainer title={title}>
-        <div class="flex flex-wrap items-center gap-3 text-xs font-mono text-gray-text mt-2 mb-6 pb-4 border-b border-white/10">
-          {formattedDate && (
-            <span class="flex items-center gap-1.5">
-              <span class="i-ri-calendar-line w-3.5 h-3.5 text-main"></span>
-              <span>{formattedDate}</span>
-            </span>
-          )}
-          {readTime && (
-            <span class="flex items-center gap-1.5">
-              <span class="i-ri-time-line w-3.5 h-3.5 text-main"></span>
-              <span>{readTime}</span>
-            </span>
-          )}
-          {tags.length > 0 && (
-            <div class="flex flex-wrap gap-1.5 sm:ml-auto">
-              {tags.map((tag) => (
-                <span class="px-2 py-0.5 rounded-full text-[11px] bg-white/5 border border-white/10 text-gray-text">
-                  #{tag}
-                </span>
-              ))}
+    <!-- TOP BAR -->
+    <header class="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 pt-5 pb-4">
+      <nav class="h-11 flex items-center justify-between gap-3" aria-label="Breadcrumb Navigation">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <a
+            href="/"
+            class="text-[15px] sm:text-[16px] font-black tracking-[0.14em] text-white hover:text-main transition-colors uppercase shrink-0"
+          >
+            ARUCADEN
+          </a>
+          <span class="text-white/25 font-mono text-xs hidden sm:inline">/</span>
+          <a
+            href="/#side-b"
+            class="text-[11px] font-mono tracking-[0.08em] text-[#C8BAC3] hover:text-white transition-colors uppercase hidden sm:inline shrink-0"
+          >
+            BLOG
+          </a>
+          <span class="text-white/25 font-mono text-xs hidden md:inline">/</span>
+          <span class="text-[11px] font-mono font-bold tracking-[0.08em] text-main uppercase truncate hidden md:inline">
+            {title}
+          </span>
+        </div>
+
+        <div class="flex items-center gap-2.5 shrink-0">
+          <a
+            href="/#side-b"
+            class="h-8 inline-flex items-center justify-center px-3.5 rounded-full bg-[#110D19] border border-white/10 hover:border-main/60 text-[10px] font-mono tracking-[0.1em] text-[#F5E6EB] hover:text-white transition-colors uppercase"
+          >
+            ← BACK TO HOME
+          </a>
+          <ColorPalettePicker client:load />
+        </div>
+      </nav>
+    </header>
+
+    <!-- FULL-WIDTH TWO-COLUMN EDITORIAL LAYOUT (Main Article LEFT, Sticky TOC & Reading Progress RIGHT) -->
+    <main class="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 pt-2 pb-16">
+      <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_280px] gap-8 xl:gap-11 items-start">
+        <!-- LEFT: FULL-WIDTH READING CANVAS -->
+        <article class="rounded-[22px] bg-[#110D19] border border-white/10 px-6 py-8 sm:px-12 sm:py-10 lg:px-14 lg:py-11 space-y-8 min-w-0">
+          <header class="space-y-3">
+            <p class="text-[10.5px] font-mono font-bold tracking-[0.12em] text-main uppercase">
+              {formattedDate}
+              {readTime ? ` · ${readTime.toUpperCase()}` : ''}
+              {tags.length > 0 ? ` · ${tags.slice(0, 3).map((t) => `#${t.toUpperCase()}`).join(' ')}` : ''}
+            </p>
+            <h1 class="text-3xl sm:text-[36px] font-extrabold tracking-tight text-white leading-[1.2]">
+              {title}
+            </h1>
+            {description && (
+              <p class="text-[15.5px] leading-relaxed text-[#C8BAC3] max-w-3xl pt-1">
+                {description}
+              </p>
+            )}
+          </header>
+
+          {image && (
+            <div class="overflow-hidden rounded-[16px] bg-[#0B0912]">
+              <img
+                src={image}
+                alt={title}
+                class="w-full max-h-[420px] object-cover"
+                loading="eager"
+                decoding="async"
+              />
             </div>
           )}
-        </div>
 
-        <div class="text-sm sm:text-base text-gray-text mt-4 w-full overflow-hidden">
-          <div class="w-full max-w-none purosu">
-            <Content />
+          <div class="text-[15.5px] leading-[1.82] text-[#E6D8E0] w-full overflow-hidden">
+            <div class="w-full max-w-none purosu">
+              <Content />
+            </div>
           </div>
-        </div>
-      </ArticleContainer>
 
-      <div class="mt-12 flex justify-center">
-        <button
-          type="button"
-          onclick="window.scrollTo({ top: 0, behavior: 'smooth' })"
-          class="btn-secondary group text-xs font-mono py-2 px-5"
-          aria-label="Scroll back to top"
-        >
-          <span class="i-ri-arrow-up-line w-4 h-4 text-main transition-transform group-hover:-translate-y-1"></span>
-          <span>Back to Top</span>
-        </button>
+          <!-- PREVIOUS / NEXT BLOG PREVIEW FOOTER (Hairline-split, zero nested boxes) -->
+          {(prevPost || nextPost) && (
+            <nav
+              aria-label="Adjacent Blog Posts"
+              class="pt-8 border-t border-white/10 grid grid-cols-1 md:grid-cols-[1fr_1px_1fr] gap-6 items-center"
+            >
+              {prevPost ? (
+                <a href={`/blog/${prevPost.slug}`} class="group flex flex-col gap-1.5 min-w-0">
+                  <span class="text-[9.5px] font-mono tracking-[0.1em] text-[#9D8E98] uppercase">
+                    ← PREVIOUS POST
+                  </span>
+                  <span class="text-[16px] font-bold text-white group-hover:text-main transition-colors truncate">
+                    {prevPost.title}
+                  </span>
+                  <span class="text-[9.5px] font-mono text-[#C8BAC3] uppercase truncate">
+                    {formatShortDate(prevPost.date)}
+                    {prevPost.readTime ? ` · ${prevPost.readTime.replace(/\s*min\s*read/i, 'M').toUpperCase()}` : ''}
+                    {prevPost.tags.length > 0 ? ` · ${prevPost.tags.slice(0, 2).join(' · ').toUpperCase()}` : ''}
+                  </span>
+                </a>
+              ) : (
+                <div></div>
+              )}
+
+              <div class="hidden md:block w-px h-14 bg-white/10"></div>
+
+              {nextPost ? (
+                <a href={`/blog/${nextPost.slug}`} class="group flex flex-col items-end gap-1.5 min-w-0 text-right">
+                  <span class="text-[9.5px] font-mono font-bold tracking-[0.1em] text-main uppercase">
+                    NEXT POST →
+                  </span>
+                  <span class="text-[16px] font-bold text-white group-hover:text-main transition-colors truncate max-w-full">
+                    {nextPost.title}
+                  </span>
+                  <span class="text-[9.5px] font-mono text-[#C8BAC3] uppercase truncate max-w-full">
+                    {formatShortDate(nextPost.date)}
+                    {nextPost.readTime ? ` · ${nextPost.readTime.replace(/\s*min\s*read/i, 'M').toUpperCase()}` : ''}
+                    {nextPost.tags.length > 0 ? ` · ${nextPost.tags.slice(0, 2).join(' · ').toUpperCase()}` : ''}
+                  </span>
+                </a>
+              ) : (
+                <div></div>
+              )}
+            </nav>
+          )}
+        </article>
+
+        <!-- RIGHT: STICKY SECTION LIST NAVIGATOR & READING METADATA RAIL -->
+        <aside class="lg:sticky lg:top-6 rounded-[22px] bg-[#110D19] border border-white/10 p-6 space-y-6">
+          {tocHeadings.length > 0 && (
+            <div class="space-y-3">
+              <span class="block text-[10px] font-mono font-bold tracking-[0.12em] text-main uppercase">
+                ON THIS PAGE
+              </span>
+              <ul class="space-y-2.5" data-toc-list>
+                {tocHeadings.map((h, i) => (
+                  <li class={h.depth === 3 ? 'pl-3' : ''}>
+                    <a
+                      href={`#${h.slug}`}
+                      data-toc-link={h.slug}
+                      class={`toc-link flex items-center gap-2.5 text-[13px] transition-colors ${
+                        i === 0 ? 'text-white font-bold is-active' : 'text-[#C8BAC3] hover:text-white'
+                      }`}
+                    >
+                      <span class="toc-indicator w-[3px] h-4 rounded-full bg-main shrink-0 opacity-0 transition-opacity"></span>
+                      <span class="truncate">
+                        {String(i + 1).padStart(2, '0')} &nbsp;{h.text}
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {tocHeadings.length > 0 && <hr class="border-white/10 m-0" />}
+
+          <!-- READING PROGRESS & METADATA -->
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2 text-[9.5px] font-mono">
+              <span class="text-[#C8BAC3] tracking-[0.08em]">READING PROGRESS</span>
+              <span id="reading-progress-pct" class="text-main font-bold">0%</span>
+            </div>
+            <div class="w-full h-[3px] rounded-full bg-[#261E34] overflow-hidden">
+              <div id="reading-progress-bar" class="h-full rounded-full bg-main transition-[width] duration-100" style="width: 0%;"></div>
+            </div>
+            <p class="text-[9.5px] font-mono text-[#8E7F8A] uppercase">
+              {readTime ? `${readTime}` : 'ARTICLE'}
+              {totalPosts > 0 ? ` · ${String(totalPosts).padStart(2, '0')} TOTAL POSTS` : ''}
+            </p>
+          </div>
+
+          {tags.length > 0 && (
+            <>
+              <hr class="border-white/10 m-0" />
+              <div class="space-y-2.5">
+                <span class="block text-[10px] font-mono font-bold tracking-[0.12em] text-[#A99AA4] uppercase">
+                  // TAGS
+                </span>
+                <div class="flex flex-wrap gap-1.5">
+                  {tags.map((tag) => (
+                    <span class="px-2.5 py-1 rounded-full bg-[#1C1628] text-[10px] font-mono text-[#C8BAC3]">
+                      #{tag}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
+        </aside>
       </div>
     </main>
+
+    <style>
+      .toc-link.is-active .toc-indicator {
+        opacity: 1;
+      }
+    </style>
+
+    <script>
+      function initBlogReaderHelpers() {
+        const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-toc-link]'));
+        const headings = links
+          .map((link) => {
+            const slug = link.getAttribute('data-toc-link');
+            return slug ? document.getElementById(slug) : null;
+          })
+          .filter((el): el is HTMLElement => Boolean(el));
+
+        if (links.length > 0 && headings.length > 0) {
+          const setActive = (id: string) => {
+            for (const link of links) {
+              const active = link.getAttribute('data-toc-link') === id;
+              link.classList.toggle('is-active', active);
+              link.classList.toggle('text-white', active);
+              link.classList.toggle('font-bold', active);
+              link.classList.toggle('text-[#C8BAC3]', !active);
+            }
+          };
+
+          const observer = new IntersectionObserver(
+            (entries) => {
+              const visible = entries
+                .filter((e) => e.isIntersecting)
+                .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+              if (visible[0]?.target.id) {
+                setActive(visible[0].target.id);
+              }
+            },
+            { rootMargin: '-12% 0px -70% 0px', threshold: 0 }
+          );
+
+          headings.forEach((h) => observer.observe(h));
+        }
+
+        const pctEl = document.getElementById('reading-progress-pct');
+        const barEl = document.getElementById('reading-progress-bar');
+        const updateProgress = () => {
+          const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+          const pct = maxScroll > 0 ? Math.min(100, Math.max(0, Math.round((window.scrollY / maxScroll) * 100))) : 100;
+          if (pctEl) pctEl.textContent = `${pct}%`;
+          if (barEl) barEl.style.width = `${pct}%`;
+        };
+
+        updateProgress();
+        window.addEventListener('scroll', updateProgress, { passive: true });
+      }
+
+      document.addEventListener('DOMContentLoaded', initBlogReaderHelpers);
+      document.addEventListener('astro:page-load', initBlogReaderHelpers);
+    </script>
   </body>
 </html>
