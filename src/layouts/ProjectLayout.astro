@@ -2,16 +2,28 @@
 import type { CollectionEntry } from 'astro:content';
 import '../styles/global.css';
 import SiteHead from '@components/SiteHead.astro';
-import ArticleContainer from '@components/ArticleContainer.astro';
-import ProjectSidebar from '@components/Projects/ProjectSidebar.astro';
+import ChaosBackdrop from '@components/Chaos/ChaosBackdrop.astro';
+import ColorPalettePicker from '@components/Navbar/ColorPalettePicker.svelte';
 import ProjectGallery from '@components/Projects/ProjectGallery.svelte';
-import BackButton from '@components/BackButton.astro';
+import { resolveTechItem } from '@data/techstack.ts';
+
+interface NeighborProject {
+  slug: string;
+  title: string;
+  image: string;
+  category: string;
+  tech: string[];
+  year: string;
+}
 
 interface Props {
   content: CollectionEntry<'projects'>;
+  prevProject?: NeighborProject | null;
+  nextProject?: NeighborProject | null;
+  totalProjects?: number;
 }
 
-const { content } = Astro.props;
+const { content, prevProject = null, nextProject = null } = Astro.props;
 const {
   title,
   image,
@@ -23,12 +35,14 @@ const {
   repoUrl,
   gallery = [],
   date,
+  category,
+  pin,
 } = content.data;
 
 const finalLiveUrl = liveUrl || url;
 const finalSourceUrl = sourceUrl || repoUrl;
+const projectYear = String(date.getFullYear());
 
-// Normalize gallery items to { src: string, alt: string, caption?: string }
 const normalizedGallery = gallery.map((item, index) => {
   if (typeof item === 'string') {
     return {
@@ -45,13 +59,12 @@ const normalizedGallery = gallery.map((item, index) => {
 });
 
 const hasGallery = normalizedGallery.length > 0;
-
 const { Content, headings } = await content.render();
 
-// If hasGallery, add gallery to headings so it shows up in Table of Contents
-const enhancedHeadings = hasGallery
-  ? [...headings, { depth: 2, slug: 'gallery', text: 'App Snapshots' }]
-  : headings;
+const tocHeadings = [
+  ...headings.filter((h) => h.depth >= 2 && h.depth <= 3),
+  ...(hasGallery ? [{ depth: 2, slug: 'gallery', text: 'App Snapshots' }] : []),
+];
 
 const metaDescription =
   description || `Project by Daffa Maulana Satria: ${title}`;
@@ -86,6 +99,8 @@ const projectJsonLd = {
   ...(sameAsLinks.length > 0 ? { sameAs: sameAsLinks } : {}),
   ...(finalSourceUrl ? { codeRepository: finalSourceUrl } : {}),
 };
+
+const resolvedTech = tech.map((t) => resolveTechItem(t));
 ---
 
 <html lang="en">
@@ -99,74 +114,333 @@ const projectJsonLd = {
     />
   </head>
 
-  <body class="crt-bg min-h-screen text-white custom-scroll antialiased selection:bg-main selection:text-black">
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 md:px-8 lg:px-12 xl:px-24 py-8 md:py-16">
-      <BackButton href="/#projects" text="Back to Projects" />
+  <body class="crt-bg min-h-screen text-white custom-scroll antialiased selection:bg-main selection:text-[#08060B]">
+    <ChaosBackdrop />
 
-      <ArticleContainer title={title}>
-        <div class="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-8 items-start">
-          <!-- Main Content Column -->
-          <div class="w-full space-y-6 overflow-hidden">
-            {image && (
-              <div class="overflow-hidden rounded-2xl border border-white/10 shadow-xl">
-                <img
-                  src={image}
-                  alt={title}
-                  width={1200}
-                  height={675}
-                  class="w-full object-cover aspect-video"
-                  loading="lazy"
-                  decoding="async"
-                />
-              </div>
+    <!-- TOP BAR -->
+    <header class="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 pt-5 pb-4">
+      <nav class="h-11 flex items-center justify-between gap-3" aria-label="Breadcrumb Navigation">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <a
+            href="/"
+            class="text-[15px] sm:text-[16px] font-black tracking-[0.14em] text-white hover:text-main transition-colors uppercase shrink-0"
+          >
+            ARUCADEN
+          </a>
+          <span class="text-white/25 font-mono text-xs hidden sm:inline">/</span>
+          <a
+            href="/#projects"
+            class="text-[11px] font-mono tracking-[0.08em] text-[#C8BAC3] hover:text-white transition-colors uppercase hidden sm:inline shrink-0"
+          >
+            PROJECTS
+          </a>
+          <span class="text-white/25 font-mono text-xs hidden md:inline">/</span>
+          <span class="text-[11px] font-mono font-bold tracking-[0.08em] text-main uppercase truncate hidden md:inline">
+            {title}
+          </span>
+        </div>
+
+        <div class="flex items-center gap-2.5 shrink-0">
+          <a
+            href="/"
+            class="h-8 inline-flex items-center justify-center px-3.5 rounded-full bg-[#110D19] border border-white/10 hover:border-main/60 text-[10px] font-mono tracking-[0.1em] text-[#F5E6EB] hover:text-white transition-colors uppercase"
+          >
+            ← BACK TO HOME
+          </a>
+          <ColorPalettePicker client:load />
+        </div>
+      </nav>
+    </header>
+
+    <!-- FULL-WIDTH TWO-COLUMN EDITORIAL LAYOUT (Main Content LEFT, Sticky TOC & Metadata RIGHT) -->
+    <main class="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 pt-2 pb-16">
+      <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_280px] gap-8 xl:gap-11 items-start">
+        <!-- LEFT: FULL-WIDTH SHOWCASE & ARTICLE CANVAS -->
+        <article class="rounded-[22px] bg-[#110D19] border border-white/10 px-6 py-7 sm:px-10 sm:py-9 lg:px-12 lg:py-10 space-y-8 min-w-0">
+          <header class="space-y-2.5">
+            <p class="text-[10.5px] font-mono font-bold tracking-[0.12em] text-main uppercase">
+              {pin ? 'PINNED PROJECT' : 'PROJECT'} · {projectYear}
+              {tech.length > 0 ? ` · ${tech.slice(0, 3).join(' · ').toUpperCase()}` : ''}
+              {category ? ` · ${category.toUpperCase()}` : ''}
+            </p>
+            <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white leading-tight">
+              {title}
+            </h1>
+            {description && (
+              <p class="text-[15px] leading-relaxed text-[#C8BAC3] max-w-3xl pt-1">
+                {description}
+              </p>
             )}
+          </header>
 
-            <div class="text-sm sm:text-base text-gray-text mt-6 w-full overflow-hidden">
-              <div class="w-full max-w-none purosu">
-                <Content />
-              </div>
+          {image && (
+            <div class="overflow-hidden rounded-[16px] bg-[#0B0912]">
+              <img
+                src={image}
+                alt={title}
+                width={1200}
+                height={675}
+                class="w-full aspect-video object-cover"
+                loading="eager"
+                decoding="async"
+              />
             </div>
+          )}
 
-            <!-- Project Gallery / App Snapshots -->
-            {hasGallery && (
-              <section id="gallery" class="pt-8 mt-10 border-t border-white/10 scroll-mt-20">
-                <div class="mb-5 flex flex-col gap-1">
-                    <h2 class="text-lg sm:text-xl font-mono font-bold tracking-wider text-white uppercase m-0">
-                      App Snapshots
-                    </h2>
-                  <p class="text-xs sm:text-sm font-mono text-gray-text m-0">
-                    Visual previews for this application. Click any image to zoom.
-                  </p>
-                </div>
-
-                <ProjectGallery client:idle items={normalizedGallery} />
-              </section>
-            )}
+          <div class="text-[15px] leading-[1.8] text-[#E6D8E0] w-full overflow-hidden">
+            <div class="w-full max-w-none purosu">
+              <Content />
+            </div>
           </div>
 
-          <!-- Sticky Sidebar -->
-          <ProjectSidebar
-            title={title}
-            tech={tech}
-            url={finalLiveUrl}
-            sourceUrl={finalSourceUrl}
-            hasGallery={hasGallery}
-            headings={enhancedHeadings}
-          />
-        </div>
-      </ArticleContainer>
+          {hasGallery && (
+            <section id="gallery" class="pt-8 border-t border-white/10 scroll-mt-20 space-y-5">
+              <div class="space-y-1">
+                <h2 class="text-xl font-bold text-white tracking-tight m-0">
+                  App Snapshots
+                </h2>
+                <p class="text-xs font-mono text-[#C8BAC3] m-0">
+                  Visual previews for this project. Click any image to zoom.
+                </p>
+              </div>
+              <ProjectGallery client:idle items={normalizedGallery} />
+            </section>
+          )}
 
-      <div class="mt-12 flex justify-center">
-        <button
-          type="button"
-          onclick="window.scrollTo({ top: 0, behavior: 'smooth' })"
-          class="btn-secondary group text-xs font-mono py-2 px-5"
-          aria-label="Scroll back to top"
-        >
-          <span class="i-ri-arrow-up-line w-4 h-4 text-main transition-transform group-hover:-translate-y-1"></span>
-          <span>Back to Top</span>
-        </button>
+          <!-- PREVIOUS / NEXT PROJECT PREVIEW FOOTER (Hairline-split, zero nested boxes) -->
+          {(prevProject || nextProject) && (
+            <nav
+              aria-label="Adjacent Projects"
+              class="pt-8 border-t border-white/10 grid grid-cols-1 md:grid-cols-[1fr_1px_1fr] gap-6 items-center"
+            >
+              {prevProject ? (
+                <a
+                  href={`/projects/${prevProject.slug}`}
+                  class="group flex items-center gap-3.5 min-w-0"
+                >
+                  <div class="w-24 h-[58px] rounded-[10px] overflow-hidden bg-[#1C1628] shrink-0">
+                    {prevProject.image && (
+                      <img
+                        src={prevProject.image}
+                        alt={prevProject.title}
+                        width="96"
+                        height="58"
+                        loading="lazy"
+                        decoding="async"
+                        class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      />
+                    )}
+                  </div>
+                  <div class="min-w-0 space-y-1">
+                    <span class="block text-[9.5px] font-mono tracking-[0.1em] text-[#9D8E98] uppercase">
+                      ← PREVIOUS PROJECT
+                    </span>
+                    <span class="block text-[16px] font-bold text-white group-hover:text-main transition-colors truncate">
+                      {prevProject.title}
+                    </span>
+                    <span class="block text-[9.5px] font-mono text-[#C8BAC3] uppercase truncate">
+                      {prevProject.category} · {prevProject.tech.slice(0, 2).join(' · ')} · {prevProject.year}
+                    </span>
+                  </div>
+                </a>
+              ) : (
+                <div></div>
+              )}
+
+              <div class="hidden md:block w-px h-14 bg-white/10"></div>
+
+              {nextProject ? (
+                <a
+                  href={`/projects/${nextProject.slug}`}
+                  class="group flex items-center justify-end gap-3.5 min-w-0 text-right"
+                >
+                  <div class="min-w-0 space-y-1">
+                    <span class="block text-[9.5px] font-mono font-bold tracking-[0.1em] text-main uppercase">
+                      NEXT PROJECT →
+                    </span>
+                    <span class="block text-[16px] font-bold text-white group-hover:text-main transition-colors truncate">
+                      {nextProject.title}
+                    </span>
+                    <span class="block text-[9.5px] font-mono text-[#C8BAC3] uppercase truncate">
+                      {nextProject.category} · {nextProject.tech.slice(0, 2).join(' · ')} · {nextProject.year}
+                    </span>
+                  </div>
+                  <div class="w-24 h-[58px] rounded-[10px] overflow-hidden bg-[#1C1628] shrink-0">
+                    {nextProject.image && (
+                      <img
+                        src={nextProject.image}
+                        alt={nextProject.title}
+                        width="96"
+                        height="58"
+                        loading="lazy"
+                        decoding="async"
+                        class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      />
+                    )}
+                  </div>
+                </a>
+              ) : (
+                <div></div>
+              )}
+            </nav>
+          )}
+        </article>
+
+        <!-- RIGHT: STICKY SECTION LIST NAVIGATOR & METADATA RAIL -->
+        <aside class="lg:sticky lg:top-6 rounded-[22px] bg-[#110D19] border border-white/10 p-6 space-y-6">
+          <!-- ON THIS PAGE (Section List Navigator) -->
+          {tocHeadings.length > 0 && (
+            <div class="space-y-3">
+              <span class="block text-[10px] font-mono font-bold tracking-[0.12em] text-main uppercase">
+                ON THIS PAGE
+              </span>
+              <ul class="space-y-2.5" data-toc-list>
+                {tocHeadings.map((h, i) => (
+                  <li class={h.depth === 3 ? 'pl-3' : ''}>
+                    <a
+                      href={`#${h.slug}`}
+                      data-toc-link={h.slug}
+                      class={`toc-link flex items-center gap-2.5 text-[13px] transition-colors ${
+                        i === 0 ? 'text-white font-bold is-active' : 'text-[#C8BAC3] hover:text-white'
+                      }`}
+                    >
+                      <span class="toc-indicator w-[3px] h-4 rounded-full bg-main shrink-0 opacity-0 transition-opacity"></span>
+                      <span class="truncate">
+                        {String(i + 1).padStart(2, '0')} &nbsp;{h.text}
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {tocHeadings.length > 0 && <hr class="border-white/10 m-0" />}
+
+          <!-- // METADATA -->
+          <div class="space-y-3">
+            <span class="block text-[10px] font-mono font-bold tracking-[0.12em] text-[#A99AA4] uppercase">
+              // METADATA
+            </span>
+            <dl class="space-y-2.5 text-[10px] font-mono">
+              <div class="flex items-center justify-between gap-2">
+                <dt class="text-[#8E7F8A]">STATUS</dt>
+                <dd class={pin ? 'text-main font-bold' : 'text-[#F5E6EB]'}>
+                  {pin ? 'PINNED' : 'PUBLISHED'}
+                </dd>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <dt class="text-[#8E7F8A]">YEAR</dt>
+                <dd class="text-[#F5E6EB]">{projectYear}</dd>
+              </div>
+              {category && (
+                <div class="flex items-center justify-between gap-2">
+                  <dt class="text-[#8E7F8A]">CATEGORY</dt>
+                  <dd class="text-[#F5E6EB] uppercase">{category}</dd>
+                </div>
+              )}
+              {resolvedTech.length > 0 && (
+                <div class="pt-2 space-y-2">
+                  <dt class="text-[#8E7F8A]">STACK</dt>
+                  <dd class="flex flex-wrap gap-x-3.5 gap-y-2 pt-0.5">
+                    {resolvedTech.map((item) => (
+                      <span class="inline-flex items-center gap-1.5 text-[11px] font-sans text-[#F5E6EB]">
+                        {item.icon && item.icon.endsWith('.svg') ? (
+                          <span
+                            class="icon-mask w-3.5 h-3.5 bg-[#E8DCE3] shrink-0"
+                            style={`-webkit-mask-image: url('${item.icon}'); mask-image: url('${item.icon}');`}
+                            aria-hidden="true"
+                          ></span>
+                        ) : item.icon && !item.icon.startsWith('i-') ? (
+                          <img src={item.icon} alt={item.name} width="14" height="14" class="w-3.5 h-3.5 object-contain shrink-0" />
+                        ) : null}
+                        <span>{item.name}</span>
+                      </span>
+                    ))}
+                  </dd>
+                </div>
+              )}
+            </dl>
+          </div>
+
+          {(finalLiveUrl || finalSourceUrl) && (
+            <>
+              <hr class="border-white/10 m-0" />
+              <div class="flex flex-col gap-2.5">
+                {finalLiveUrl && (
+                  <a
+                    href={finalLiveUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="h-10 inline-flex items-center justify-center rounded-[10px] bg-main text-[#08060B] text-[11px] font-mono font-bold tracking-[0.1em] hover:opacity-90 transition-opacity uppercase"
+                  >
+                    OPEN LIVE PROJECT ↗
+                  </a>
+                )}
+                {finalSourceUrl && (
+                  <a
+                    href={finalSourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="h-9 inline-flex items-center justify-center rounded-[10px] bg-[#1D172B] border border-white/15 hover:border-main/60 text-[10.5px] font-mono tracking-[0.08em] text-[#F5E6EB] hover:text-white transition-colors uppercase"
+                  >
+                    VIEW SOURCE CODE ↗
+                  </a>
+                )}
+              </div>
+            </>
+          )}
+        </aside>
       </div>
     </main>
+
+    <style>
+      .toc-link.is-active .toc-indicator {
+        opacity: 1;
+      }
+    </style>
+
+    <script>
+      function initTocScrollSpy() {
+        const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-toc-link]'));
+        if (links.length === 0) return;
+
+        const headings = links
+          .map((link) => {
+            const slug = link.getAttribute('data-toc-link');
+            return slug ? document.getElementById(slug) : null;
+          })
+          .filter((el): el is HTMLElement => Boolean(el));
+
+        if (headings.length === 0) return;
+
+        const setActive = (id: string) => {
+          for (const link of links) {
+            const active = link.getAttribute('data-toc-link') === id;
+            link.classList.toggle('is-active', active);
+            link.classList.toggle('text-white', active);
+            link.classList.toggle('font-bold', active);
+            link.classList.toggle('text-[#C8BAC3]', !active);
+          }
+        };
+
+        const observer = new IntersectionObserver(
+          (entries) => {
+            const visible = entries
+              .filter((e) => e.isIntersecting)
+              .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+            if (visible[0]?.target.id) {
+              setActive(visible[0].target.id);
+            }
+          },
+          { rootMargin: '-12% 0px -70% 0px', threshold: 0 }
+        );
+
+        headings.forEach((h) => observer.observe(h));
+      }
+
+      document.addEventListener('DOMContentLoaded', initTocScrollSpy);
+      document.addEventListener('astro:page-load', initTocScrollSpy);
+    </script>
   </body>
 </html>

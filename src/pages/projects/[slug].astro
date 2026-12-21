@@ -3,16 +3,58 @@ import { getCollection } from 'astro:content';
 import ProjectLayout from '@/layouts/ProjectLayout.astro';
 
 export async function getStaticPaths() {
-  const projects = await getCollection('projects', ({ data }) => {
+  const entries = await getCollection('projects', ({ data }) => {
     return data.draft !== true;
   });
-  return projects.map((entry) => ({
-    params: { slug: entry.slug },
-    props: { entry },
-  }));
+
+  const sorted = [...entries].sort((a, b) => {
+    if (a.data.pin && !b.data.pin) return -1;
+    if (!a.data.pin && b.data.pin) return 1;
+    return b.data.date.getTime() - a.data.date.getTime();
+  });
+
+  return sorted.map((entry, idx) => {
+    const prevEntry = sorted[(idx - 1 + sorted.length) % sorted.length];
+    const nextEntry = sorted[(idx + 1) % sorted.length];
+
+    return {
+      params: { slug: entry.slug },
+      props: {
+        entry,
+        prevProject:
+          prevEntry && prevEntry.slug !== entry.slug
+            ? {
+                slug: prevEntry.slug,
+                title: prevEntry.data.title,
+                image: prevEntry.data.image ?? '',
+                category: prevEntry.data.category ?? 'project',
+                tech: prevEntry.data.tech ?? [],
+                year: String(prevEntry.data.date.getFullYear()),
+              }
+            : null,
+        nextProject:
+          nextEntry && nextEntry.slug !== entry.slug
+            ? {
+                slug: nextEntry.slug,
+                title: nextEntry.data.title,
+                image: nextEntry.data.image ?? '',
+                category: nextEntry.data.category ?? 'project',
+                tech: nextEntry.data.tech ?? [],
+                year: String(nextEntry.data.date.getFullYear()),
+              }
+            : null,
+        totalProjects: sorted.length,
+      },
+    };
+  });
 }
 
-const { entry } = Astro.props;
+const { entry, prevProject, nextProject, totalProjects } = Astro.props;
 ---
 
-<ProjectLayout content={entry} />
+<ProjectLayout
+  content={entry}
+  prevProject={prevProject}
+  nextProject={nextProject}
+  totalProjects={totalProjects}
+/>
