@@ -18,6 +18,11 @@
   let activeHex = $state(DEFAULT_COLOR);
   let containerEl: HTMLElement | null = $state(null);
 
+  let activePresetName = $derived.by(() => {
+    const match = presets.find((p) => p.hex.toLowerCase() === activeHex.toLowerCase());
+    return (match?.name ?? 'Custom').toUpperCase();
+  });
+
   function hexToRgb(hex: string): { r: number; g: number; b: number } | null {
     const cleanHex = hex.replace(/^#/, '');
     if (cleanHex.length === 3) {
@@ -93,9 +98,17 @@
       }
     };
 
+    const handleKeydown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isOpen) {
+        isOpen = false;
+      }
+    };
+
     window.addEventListener('click', handleClickOutside);
+    window.addEventListener('keydown', handleKeydown);
     return () => {
       window.removeEventListener('click', handleClickOutside);
+      window.removeEventListener('keydown', handleKeydown);
     };
   });
 </script>
@@ -107,67 +120,84 @@
       e.stopPropagation();
       isOpen = !isOpen;
     }}
-    class="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/[0.04] hover:bg-white/5 transition-all duration-200 cursor-pointer group shadow-sm"
-    title="Customize Website Accent Color"
+    class="h-8 inline-flex items-center gap-2 px-3 rounded-full bg-[#110D19] border border-white/20 hover:border-main/60 transition-colors duration-200 cursor-pointer select-none"
+    title="Switch Accent Theme"
     aria-label="Theme Color Picker"
+    aria-expanded={isOpen}
+    aria-haspopup="menu"
   >
-    <span class="i-ri-palette-fill w-3.5 h-3.5 text-main group-hover:text-main transition-colors"></span>
+    <span class="w-2 h-2 rounded-full bg-main shrink-0"></span>
+    <span class="text-[10px] font-mono tracking-[0.12em] text-[#F5E6EB] uppercase">
+      {activePresetName}
+    </span>
+    <svg
+      width="10"
+      height="6"
+      viewBox="0 0 10 6"
+      fill="none"
+      class="text-[#C8BAC3] transition-transform duration-200 shrink-0 {isOpen ? 'rotate-180' : ''}"
+      aria-hidden="true"
+    >
+      <path
+        d="M1 1.25L5 5L9 1.25"
+        stroke="currentColor"
+        stroke-width="1.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </svg>
   </button>
 
   {#if isOpen}
     <div
-      class="absolute right-0 top-full mt-2 w-64 rounded-2xl bg-[rgba(14,10,18,0.96)] backdrop-blur-2xl border border-white/15 p-3.5 shadow-[0_12px_40px_rgba(0,0,0,0.85)] z-50 animate-in fade-in zoom-in-95 duration-150"
+      role="menu"
+      tabindex="-1"
+      class="absolute right-0 top-full mt-2 w-64 rounded-2xl bg-[#110D19] border border-white/15 p-3.5 shadow-[0_18px_48px_rgba(0,0,0,0.88)] z-50"
       onclick={(e) => e.stopPropagation()}
+      onkeydown={(e) => {
+        if (e.key === 'Escape') isOpen = false;
+      }}
     >
-      <!-- Popover Header -->
-      <div class="flex items-center justify-between pb-2 mb-2.5 border-b border-white/10">
-        <div class="flex items-center gap-1.5">
-          <span class="i-ri-palette-fill w-3.5 h-3.5 text-main"></span>
-          <span class="text-[11px] font-mono font-bold text-white tracking-wider uppercase">
-            Theme Palette
-          </span>
-        </div>
-        <button
-          type="button"
-          onclick={() => (isOpen = false)}
-          class="text-gray-text hover:text-white p-0.5 rounded-lg hover:bg-white/10 transition-colors"
-          aria-label="Close"
-        >
-          <span class="i-ri-close-line w-3.5 h-3.5"></span>
-        </button>
-      </div>
-
-      <div class="grid grid-cols-2 gap-1.5 mb-2.5">
-        {#each presets as preset}
-          <button
-            type="button"
-            onclick={() => applyColor(preset.hex)}
-            class="flex items-center gap-2 p-1.5 rounded-xl border transition-all duration-200 cursor-pointer text-left {
-              activeHex.toLowerCase() === preset.hex.toLowerCase()
-                ? 'border-white/40 bg-white/10 shadow-[0_0_10px_var(--color-accent-glow)]'
-                : 'border-white/5 hover:border-white/20 bg-black/40 hover:bg-white/5'
-            }"
-            title={preset.name}
-          >
-            <div
-              class="w-3.5 h-3.5 rounded-full shrink-0 shadow-sm"
-              style="background-color: {preset.hex};"
-            ></div>
-            <span class="text-[10px] font-mono text-white/90 truncate font-medium">
-              {preset.name.split(' ')[0]}
-            </span>
-          </button>
-        {/each}
-      </div>
-
-      <div class="pt-2 border-t border-white/10 flex justify-between items-center">
+      <div class="flex items-center justify-between pb-2.5 mb-2.5 border-b border-white/10">
+        <span class="text-[10px] font-mono font-bold text-[#C8BAC3] tracking-[0.12em] uppercase">
+          Theme (8 Presets)
+        </span>
         <button
           type="button"
           onclick={resetDefault}
-          class="text-[12px] font-mono hover:text-main text-white hover:underline transition-colors cursor-pointer"
+          class="text-[10px] font-mono text-main hover:text-white transition-colors cursor-pointer"
         >
-          Reset
+          RESET
         </button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-1.5">
+        {#each presets as preset}
+          {@const isSelected = activeHex.toLowerCase() === preset.hex.toLowerCase()}
+          <button
+            type="button"
+            role="menuitemradio"
+            aria-checked={isSelected}
+            onclick={() => {
+              applyColor(preset.hex);
+              isOpen = false;
+            }}
+            class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border transition-all duration-150 cursor-pointer text-left {isSelected
+              ? 'border-main bg-[#1C1428] text-white'
+              : 'border-white/10 bg-[#171222] text-[#C8BAC3] hover:border-white/25 hover:text-white'}"
+          >
+            <span class="flex items-center gap-2 min-w-0">
+              <span
+                class="w-2.5 h-2.5 rounded-full shrink-0"
+                style="background-color: {preset.hex};"
+              ></span>
+              <span class="text-[11px] font-mono truncate">{preset.name}</span>
+            </span>
+            {#if isSelected}
+              <span class="text-[10px] font-mono text-main shrink-0">✓</span>
+            {/if}
+          </button>
+        {/each}
       </div>
     </div>
   {/if}
