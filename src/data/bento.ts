@@ -134,20 +134,48 @@ export const sideBToolsGroups: ToolGroup[] = [
   },
 ];
 
+export interface MusicTrack {
+  title: string;
+  artist: string;
+  genre: string;
+  query: string;
+  youtubeId?: string;
+}
+
 export const sideBMusic = {
-  nowPlaying: {
-    title: 'Seisyun Complex',
-    artist: 'Kessoku Band',
-    genre: 'J-Rock',
-    elapsed: '02:14',
-    duration: '03:24',
-    progressPercent: 66,
-  },
-  queue: [
-    { title: 'Hitchcock', artist: 'Yorushika' },
-    { title: 'Kaikai Kitan', artist: 'Eve' },
-    { title: "Une vie à t'aimer", artist: 'Lorien Testard' },
-  ],
+  /**
+   * Optional: Paste any public YouTube / YouTube Music playlist ID (e.g. 'PL...')
+   * to play full-length songs via the free no-key YouTube IFrame Player API.
+   * When empty, the player uses the free no-key iTunes Search API for instant 30s audio previews.
+   */
+  youtubePlaylistId: '',
+  playlistUrl: '',
+  tracks: [
+    {
+      title: 'Seisyun Complex',
+      artist: 'Kessoku Band',
+      genre: 'J-Rock',
+      query: 'Kessoku Band Seisyun Complex',
+    },
+    {
+      title: 'Hitchcock',
+      artist: 'Yorushika',
+      genre: 'J-Rock',
+      query: 'Yorushika Hitchcock',
+    },
+    {
+      title: 'Kaikai Kitan',
+      artist: 'Eve',
+      genre: 'Anime Rock',
+      query: 'Eve Kaikai Kitan',
+    },
+    {
+      title: "Une vie à t'aimer",
+      artist: 'Lorien Testard',
+      genre: 'Game OST',
+      query: "Lorien Testard Une vie a t'aimer",
+    },
+  ] satisfies MusicTrack[],
 };
 
 export const sideBQuote = {

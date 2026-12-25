@@ -14,6 +14,10 @@ export default defineConfig({
     'i-ri-gamepad-fill',
     'i-ri-file-text-fill',
     'i-ri-movie-2-fill',
+    'i-ri-play-fill',
+    'i-ri-pause-fill',
+    'i-ri-skip-back-fill',
+    'i-ri-skip-forward-fill',
   ],
   presets: [
     presetWind4(),
