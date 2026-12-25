@@ -1,4 +1,6 @@
 ---
+import ChaosCanvasBackdrop from './ChaosCanvasBackdrop.svelte';
+
 interface Props {
   showMotes?: boolean;
 }
@@ -10,23 +12,26 @@ const { showMotes = true } = Astro.props;
   <!-- Subtle architectural grid -->
   <div class="chaos-grid-texture absolute inset-0"></div>
 
-  <!-- Restrained diagonal accent slash -->
-  <div class="chaos-diagonal-slash"></div>
+  <!-- Restrained drifting atmospheric accent orbs -->
+  <div class="chaos-orb chaos-orb-a"></div>
+  <div class="chaos-orb chaos-orb-b"></div>
 
-  <!-- Soft ambient vignette -->
+  <!-- Subtle architectural corner reticle ticks -->
+  <div class="chaos-reticle hidden lg:block absolute top-16 left-6 text-[10px] font-mono text-white/15 select-none">+</div>
+  <div class="chaos-reticle hidden lg:block absolute top-16 right-6 text-[10px] font-mono text-white/15 select-none">+</div>
+  <div class="chaos-reticle hidden lg:block absolute bottom-5 left-6 text-[10px] font-mono text-white/15 select-none">+</div>
+  <div class="chaos-reticle hidden lg:block absolute bottom-5 right-6 text-[10px] font-mono text-white/15 select-none">+</div>
+
+  <!-- Restrained diagonal accent slash with subtle periodic light sheen -->
+  <div class="chaos-diagonal-slash">
+    <div class="chaos-slash-sheen"></div>
+  </div>
+
+  <!-- Soft ambient edge vignette -->
   <div
     class="absolute inset-0"
-    style="background: radial-gradient(circle at 50% 0%, rgba(var(--color-main-rgb), 0.06) 0%, transparent 55%), radial-gradient(circle at 50% 100%, rgba(8, 6, 11, 0.85) 0%, transparent 70%);"
+    style="background: radial-gradient(circle at 50% 0%, rgba(var(--color-main-rgb), 0.07) 0%, transparent 52%), radial-gradient(circle at 50% 100%, rgba(8, 6, 11, 0.88) 0%, transparent 68%);"
   ></div>
 
-  {showMotes && (
-    <div class="chaos-motes absolute inset-0 transition-opacity duration-300">
-      <span class="chaos-mote" style="top: 14%; left: 12%; animation-delay: 0s;"></span>
-      <span class="chaos-mote" style="top: 28%; left: 84%; animation-delay: 1.4s;"></span>
-      <span class="chaos-mote" style="top: 66%; left: 18%; animation-delay: 2.6s;"></span>
-      <span class="chaos-mote" style="top: 78%; left: 72%; animation-delay: 0.9s;"></span>
-      <span class="chaos-mote" style="top: 46%; left: 52%; animation-delay: 3.2s;"></span>
-      <span class="chaos-mote" style="top: 88%; left: 34%; animation-delay: 1.8s;"></span>
-    </div>
-  )}
+  {showMotes && <ChaosCanvasBackdrop client:idle />}
 </div>
