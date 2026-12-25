@@ -1,5 +1,6 @@
 <script lang="ts">
   import ChaosIcon from './ChaosIcon.svelte';
+  import { magneticTilt } from '@/scripts/magneticTilt.ts';
   import type { Project } from '@/types/project.ts';
   import type { Artwork } from '@/types/artwork.ts';
   import type { Experience } from '@/types/experience.ts';
@@ -78,28 +79,27 @@
   }
 </script>
 
-<div class="grid grid-cols-1 lg:grid-cols-12 gap-[18px] items-stretch">
-  <!-- LEFT COLUMN (5 cols ~540px): Profile (#1 Highlight) -> Experience -> Tech Stack -->
-  <div class="lg:col-span-5 flex flex-col gap-[18px]">
+<div class="bento-page-grid grid grid-cols-1 lg:grid-cols-12 gap-[var(--bento-gap)] items-stretch min-h-0">
+  <!-- LEFT COLUMN (5 cols): Profile (#1 Highlight) -> Experience -> Tech Stack -->
+  <div class="lg:col-span-5 grid grid-cols-1 lg:grid-rows-[minmax(0,1.22fr)_minmax(0,0.86fr)_minmax(0,1.08fr)] gap-[var(--bento-gap)] min-h-0">
     <!-- #1 FOCUSED: PROFILE -->
-    <section aria-label="Profile" class="relative group">
+    <section aria-label="Profile" class="chaos-stagger relative group min-h-0" style="--stagger-idx: 0;">
       <!-- Solid accent offset backing -->
       <div
-        class="pointer-events-none hidden sm:block absolute inset-0 rounded-[24px] bg-main transition-transform duration-300 ease-out"
+        class="pointer-events-none hidden sm:block absolute inset-0 rounded-[22px] bg-main transition-transform duration-300 ease-out"
         style={fxEnabled
-          ? 'transform: translate(6px, 7px) rotate(1deg);'
+          ? 'transform: translate(5px, 6px) rotate(1deg);'
           : 'transform: translate(4px, 4px);'}
         aria-hidden="true"
       ></div>
 
       <div
-        class="relative rounded-[24px] bg-[#130F1D] border-[1.75px] border-white/85 p-5 sm:px-[22px] sm:py-5 shadow-[0_18px_42px_rgba(0,0,0,0.68)] transition-transform duration-300 ease-out {fxEnabled
-          ? 'sm:-rotate-[1deg] sm:group-hover:rotate-0'
-          : ''}"
+        use:magneticTilt={{ enabled: fxEnabled, maxTilt: 2.1, restRotate: -1 }}
+        class="relative h-full rounded-[22px] bg-[#130F1D] border-[1.75px] border-white/85 px-[var(--bento-pad-x)] py-[var(--bento-pad-y)] shadow-[0_18px_42px_rgba(0,0,0,0.68)] transition-[transform,box-shadow] duration-200 ease-out will-change-transform flex items-stretch overflow-hidden"
       >
-        <div class="flex flex-col sm:flex-row items-stretch gap-5">
-          <!-- Tall Portrait Avatar -->
-          <div class="w-full sm:w-[144px] h-[200px] sm:h-[232px] shrink-0 overflow-hidden rounded-[16px] border-[1.5px] border-main bg-[#1A1424]">
+        <div class="flex flex-col sm:flex-row items-stretch gap-4 xl:gap-5 w-full min-h-0">
+          <!-- Fluid Portrait Avatar -->
+          <div class="w-full sm:w-[clamp(112px,9.5vw,170px)] h-[180px] sm:h-full shrink-0 overflow-hidden rounded-[15px] border-[1.5px] border-main bg-[#1A1424]">
             <img
               src="/Me.jpeg"
               alt="Daffa Maulana Satria"
@@ -110,15 +110,15 @@
           </div>
 
           <!-- Bio + Subtle Link Buttons -->
-          <div class="flex-1 flex flex-col justify-between gap-3 min-w-0">
-            <div class="space-y-2.5">
-              <h1 class="text-2xl sm:text-[27px] leading-tight font-extrabold tracking-tight text-white">
+          <div class="flex-1 flex flex-col justify-between gap-2 min-w-0 min-h-0">
+            <div class="space-y-1.5 xl:space-y-2.5">
+              <h1 class="text-[clamp(20px,1.75vw,31px)] leading-[1.12] font-extrabold tracking-tight text-white">
                 Daffa Maulana Satria
               </h1>
-              <p class="text-[13.5px] leading-[1.52] text-[#F5E6EB]">
+              <p class="text-[clamp(12px,0.92vw,14.5px)] leading-[1.48] text-[#F5E6EB]">
                 Computer Science graduate. Building games, fullstack apps, and 2D art.
               </p>
-              <p class="text-[12.5px] text-[#A99AA4]">
+              <p class="text-[clamp(11px,0.84vw,13px)] text-[#A99AA4]">
                 Off-clock:
                 <a
                   href="/mal"
@@ -132,8 +132,8 @@
               </p>
             </div>
 
-            <!-- Subtle (but clearly interactive) link buttons -->
-            <div class="flex flex-wrap items-center gap-[7px] pt-1">
+            <!-- Subtle interactive link buttons -->
+            <div class="flex flex-wrap items-center gap-1.5 pt-1">
               {#each links as link}
                 {@const isResume = link.name.toLowerCase() === 'resume'}
                 <a
@@ -141,7 +141,7 @@
                   target={link.href.startsWith('mailto:') ? undefined : '_blank'}
                   rel={link.href.startsWith('mailto:') ? undefined : 'noopener noreferrer'}
                   title={link.description}
-                  class="inline-flex items-center justify-center rounded-[8px] px-2.5 py-1.5 text-[10px] font-mono tracking-[0.08em] transition-all duration-150 {isResume
+                  class="inline-flex items-center justify-center rounded-[8px] px-2.5 py-1 text-[clamp(9.5px,0.68vw,10.5px)] font-mono tracking-[0.08em] transition-all duration-150 {isResume
                     ? 'bg-main/15 border border-main/50 text-main font-bold hover:bg-main hover:text-[#08060B]'
                     : 'bg-[#1E182C] border border-white/15 text-[#E8DCE3] hover:border-main/60 hover:text-white'}"
                 >
@@ -157,10 +157,11 @@
     <!-- TIER 3: EXPERIENCE (2 highlights, hairline divider, zero nested boxes) -->
     <section
       aria-label="Work Experience"
-      class="rounded-[24px] bg-[#110D19] border border-white/10 p-5 sm:px-[22px] sm:py-5 flex flex-col justify-between gap-3.5"
+      class="chaos-card chaos-stagger rounded-[22px] bg-[#110D19] border border-white/10 px-[var(--bento-pad-x)] py-[var(--bento-pad-y)] flex flex-col justify-between gap-2 min-h-0 overflow-hidden"
+      style="--stagger-idx: 1;"
     >
-      <div class="flex items-center justify-between gap-2">
-        <h2 class="text-[17px] font-extrabold tracking-tight text-white">Experience</h2>
+      <div class="flex items-center justify-between gap-2 shrink-0">
+        <h2 class="text-[clamp(15px,1.15vw,18px)] font-extrabold tracking-tight text-white">Experience</h2>
         <button
           type="button"
           onclick={onOpenExperience}
@@ -170,26 +171,26 @@
         </button>
       </div>
 
-      <div class="flex flex-col divide-y divide-white/10">
+      <div class="flex flex-col divide-y divide-white/10 flex-1 min-h-0 justify-evenly">
         {#each featuredExperiences as exp, idx}
           <button
             type="button"
             onclick={onOpenExperience}
-            class="w-full text-left py-2.5 first:pt-0 last:pb-0 group cursor-pointer"
+            class="w-full text-left py-1.5 first:pt-0 last:pb-0 group cursor-pointer"
           >
             <div class="flex flex-wrap items-baseline justify-between gap-2">
-              <span class="text-[14px] font-bold text-white group-hover:text-main transition-colors">
+              <span class="text-[clamp(13px,0.96vw,15px)] font-bold text-white group-hover:text-main transition-colors">
                 {exp.role}
               </span>
               <span
-                class="text-[10px] font-mono tracking-[0.06em] uppercase {idx === 0
+                class="text-[clamp(9px,0.65vw,10.5px)] font-mono tracking-[0.06em] uppercase {idx === 0
                   ? 'text-main font-bold'
                   : 'text-[#C8BAC3]'}"
               >
                 {exp.period.replace('September', 'SEP').replace('June', 'JUN').replace('December', 'DEC')} · {exp.type}
               </span>
             </div>
-            <p class="text-[12px] text-[#C8BAC3] mt-0.5 truncate">
+            <p class="text-[clamp(11px,0.82vw,12.5px)] text-[#C8BAC3] mt-0.5 truncate">
               {formatExperienceSub(exp)}
             </p>
           </button>
@@ -200,9 +201,9 @@
     <!-- TIER 3: TECH STACK & CERTS (Decorated, 12 real icons, hairline certs) -->
     <section
       aria-label="Tech Stack and Certificates"
-      class="relative overflow-hidden rounded-[24px] bg-[#110D19] border border-white/10 p-5 sm:px-[22px] sm:py-[18px] flex flex-col justify-between gap-3.5 flex-1"
+      class="chaos-card chaos-stagger relative overflow-hidden rounded-[22px] bg-[#110D19] border border-white/10 px-[var(--bento-pad-x)] py-[var(--bento-pad-y)] flex flex-col justify-between gap-2.5 min-h-0"
+      style="--stagger-idx: 2;"
     >
-      <!-- Top decorative accent edge & ambient bottom-right glow -->
       <span
         class="pointer-events-none absolute top-0 left-6 w-14 h-[2px] rounded-full bg-main"
         aria-hidden="true"
@@ -212,8 +213,8 @@
         aria-hidden="true"
       ></span>
 
-      <div class="relative flex items-center justify-between gap-2">
-        <h2 class="text-[17px] font-extrabold tracking-tight text-white">Tech Stack</h2>
+      <div class="relative flex items-center justify-between gap-2 shrink-0">
+        <h2 class="text-[clamp(15px,1.15vw,18px)] font-extrabold tracking-tight text-white">Tech Stack</h2>
         <button
           type="button"
           onclick={onOpenStack}
@@ -224,18 +225,18 @@
       </div>
 
       <!-- 3x4 Real Icon Grid with tinted medallions -->
-      <div class="relative grid grid-cols-2 sm:grid-cols-4 gap-x-2.5 gap-y-3 my-auto">
+      <div class="relative grid grid-cols-2 sm:grid-cols-4 gap-x-2 gap-y-2 xl:gap-y-3 my-auto">
         {#each bentoFeaturedTech as item}
           <div class="flex items-center gap-2 min-w-0">
             <span
-              class="w-[26px] h-[26px] rounded-[8px] shrink-0 flex items-center justify-center {item.highlight
+              class="w-[clamp(22px,2.4vh,28px)] h-[clamp(22px,2.4vh,28px)] rounded-[7px] shrink-0 flex items-center justify-center {item.highlight
                 ? 'bg-main/15'
                 : 'bg-[#1C162A]'}"
             >
               <ChaosIcon icon={item.icon} name={item.name} className="w-[13px] h-[13px]" accent={item.highlight} />
             </span>
             <span
-              class="text-[12.5px] truncate {item.highlight
+              class="text-[clamp(11px,0.85vw,13px)] truncate {item.highlight
                 ? 'text-white font-semibold'
                 : 'text-[#F5E6EB] font-medium'}"
             >
@@ -246,14 +247,14 @@
       </div>
 
       <!-- Hairline divider + inline certificates strip -->
-      <div class="relative pt-3 border-t border-white/10 flex items-center justify-between gap-3">
+      <div class="relative pt-2 border-t border-white/10 flex items-center justify-between gap-3 shrink-0">
         <button
           type="button"
           onclick={onOpenStack}
-          class="flex items-center gap-2.5 min-w-0 text-left group cursor-pointer"
+          class="flex items-center gap-2 min-w-0 text-left group cursor-pointer"
         >
           <span class="w-[3px] h-3.5 rounded-full bg-main shrink-0"></span>
-          <span class="text-[12px] font-semibold text-[#F5E6EB] group-hover:text-white truncate">
+          <span class="text-[clamp(11px,0.82vw,12.5px)] font-semibold text-[#F5E6EB] group-hover:text-white truncate">
             {certificates
               .map((c) =>
                 c.name.includes('Unity')
@@ -274,13 +275,12 @@
     </section>
   </div>
 
-  <!-- RIGHT AREA (7 cols ~802px): Featured Projects (#2 Secondary Highlight) -> Open Source + Artworks -->
-  <div class="lg:col-span-7 flex flex-col gap-[18px]">
-    <!-- #2 SECONDARY HIGHLIGHT: FEATURED PROJECTS (Horizontal 2-col 16:9 grid) -->
-    <section aria-label="Featured Projects" class="relative group">
-      <!-- Restrained Tier-2 dark-tinted offset backing -->
+  <!-- RIGHT AREA (7 cols): Featured Projects (#2 Secondary Highlight) -> Open Source + Artworks -->
+  <div class="lg:col-span-7 grid grid-cols-1 lg:grid-rows-[minmax(0,1.02fr)_minmax(0,1.24fr)] gap-[var(--bento-gap)] min-h-0">
+    <!-- #2 SECONDARY HIGHLIGHT: FEATURED PROJECTS (Horizontal 2-col fluid cover grid) -->
+    <section aria-label="Featured Projects" class="chaos-stagger relative group min-h-0" style="--stagger-idx: 3;">
       <div
-        class="pointer-events-none hidden sm:block absolute inset-0 rounded-[24px] bg-[#1C1428] border border-main/50 transition-transform duration-300 ease-out"
+        class="pointer-events-none hidden sm:block absolute inset-0 rounded-[22px] bg-[#1C1428] border border-main/50 transition-transform duration-300 ease-out"
         style={fxEnabled
           ? 'transform: translate(5px, 5px) rotate(0.5deg);'
           : 'transform: translate(3px, 3px);'}
@@ -288,12 +288,13 @@
       ></div>
 
       <div
-        class="relative rounded-[24px] bg-[#120E1A] border-[1.25px] border-main/50 p-5 sm:px-[22px] sm:py-5 shadow-[0_12px_28px_rgba(0,0,0,0.5)] transition-transform duration-300 ease-out {fxEnabled
-          ? 'sm:-rotate-[0.5deg] sm:group-hover:rotate-0'
-          : ''}"
+        use:magneticTilt={{ enabled: fxEnabled, maxTilt: 1.4, restRotate: -0.5 }}
+        class="relative h-full rounded-[22px] bg-[#120E1A] border-[1.25px] border-main/50 px-[var(--bento-pad-x)] py-[var(--bento-pad-y)] shadow-[0_12px_28px_rgba(0,0,0,0.5)] transition-[transform,box-shadow] duration-200 ease-out will-change-transform flex flex-col gap-2.5 min-h-0 overflow-hidden"
       >
-        <div class="flex items-center justify-between gap-2 mb-3.5">
-          <h2 class="text-[20px] font-extrabold tracking-tight text-white">Featured Projects</h2>
+        <div class="flex items-center justify-between gap-2 shrink-0">
+          <h2 class="text-[clamp(16.5px,1.3vw,21px)] font-extrabold tracking-tight text-white">
+            Featured Projects
+          </h2>
           <button
             type="button"
             onclick={onOpenProjects}
@@ -303,11 +304,11 @@
           </button>
         </div>
 
-        <!-- Horizontal 2-column 16:9 project grid (no nested box borders) -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-[18px]">
+        <!-- Horizontal 2-column cover grid that scales cleanly on 720p laptop AND 1440p monitor -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-[var(--bento-gap)] flex-1 min-h-0">
           {#each featuredProjects as project, idx}
-            <a href={`/projects/${project.slug}`} class="group/card flex flex-col gap-2.5 min-w-0">
-              <div class="relative aspect-video w-full overflow-hidden rounded-[14px] bg-[#181220]">
+            <a href={`/projects/${project.slug}`} class="group/card flex flex-col gap-2 min-w-0 min-h-0 h-full">
+              <div class="relative aspect-video lg:aspect-auto lg:flex-1 min-h-[140px] lg:min-h-0 w-full overflow-hidden rounded-[13px] bg-[#181220]">
                 {#if project.image}
                   <img
                     src={project.image}
@@ -319,12 +320,11 @@
                     class="w-full h-full object-cover transition-transform duration-500 group-hover/card:scale-[1.03]"
                   />
                 {/if}
-                <!-- Top/bottom contrast scrim for badges -->
                 <div
                   class="pointer-events-none absolute inset-0"
                   style="background: linear-gradient(180deg, rgba(8,6,11,0.62) 0%, rgba(8,6,11,0.06) 45%, rgba(8,6,11,0.45) 100%);"
                 ></div>
-                <div class="absolute inset-x-3 top-3 flex items-center justify-between gap-2">
+                <div class="absolute inset-x-3 top-2.5 flex items-center justify-between gap-2">
                   {#if project.pin || idx === 0}
                     <span class="px-2.5 py-0.5 rounded-full bg-main text-[#08060B] text-[9px] font-mono font-bold tracking-[0.08em] uppercase">
                       PINNED
@@ -340,11 +340,11 @@
                 </div>
               </div>
 
-              <div class="flex flex-col gap-0.5 min-w-0">
-                <h3 class="text-[17px] font-extrabold text-white group-hover/card:text-main transition-colors truncate">
+              <div class="flex flex-col gap-0.5 min-w-0 shrink-0">
+                <h3 class="text-[clamp(14.5px,1.15vw,18px)] font-extrabold text-white group-hover/card:text-main transition-colors truncate">
                   {project.title}
                 </h3>
-                <p class="text-[10px] font-mono tracking-[0.08em] text-[#C8BAC3] uppercase truncate">
+                <p class="text-[clamp(9px,0.68vw,10.5px)] font-mono tracking-[0.08em] text-[#C8BAC3] uppercase truncate">
                   {project.tech.slice(0, 3).join(' · ')}
                   {project.category ? ` · ${project.category}` : ''}
                 </p>
@@ -356,13 +356,13 @@
     </section>
 
     <!-- BOTTOM SPLIT: Open Source (Decorated, total count only) + Artworks (Tall Gallery) -->
-    <div class="grid grid-cols-1 md:grid-cols-12 gap-[18px] flex-1">
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-[var(--bento-gap)] min-h-0">
       <!-- OPEN SOURCE -->
       <section
         aria-label="Open Source Contributions"
-        class="md:col-span-6 relative overflow-hidden rounded-[24px] bg-[#110D19] border border-white/10 p-5 sm:px-[22px] sm:py-5 flex flex-col justify-between gap-3.5"
+        class="chaos-card chaos-stagger md:col-span-6 relative overflow-hidden rounded-[22px] bg-[#110D19] border border-white/10 px-[var(--bento-pad-x)] py-[var(--bento-pad-y)] flex flex-col justify-between gap-2.5 min-h-0"
+        style="--stagger-idx: 4;"
       >
-        <!-- Top accent edge + faint GitHub Octocat watermark -->
         <span
           class="pointer-events-none absolute top-0 left-6 w-14 h-[2px] rounded-full bg-main"
           aria-hidden="true"
@@ -373,8 +373,8 @@
           aria-hidden="true"
         ></span>
 
-        <div class="relative flex items-center justify-between gap-2">
-          <h2 class="text-[18px] font-extrabold tracking-tight text-white">Open Source</h2>
+        <div class="relative flex items-center justify-between gap-2 shrink-0">
+          <h2 class="text-[clamp(15.5px,1.2vw,19px)] font-extrabold tracking-tight text-white">Open Source</h2>
           <a
             href={openSourceConfig.profileUrl}
             target="_blank"
@@ -386,23 +386,22 @@
           </a>
         </div>
 
-        <!-- Total Contribution Count + Language Breakdown Bar (No per-day grid) -->
-        <div class="relative space-y-2.5">
-          <div class="flex items-center gap-3.5">
-            <span class="text-[42px] leading-none font-extrabold tracking-tight text-white">
+        <!-- Total Contribution Count + Language Breakdown Bar -->
+        <div class="relative space-y-2 shrink-0">
+          <div class="flex items-center gap-3">
+            <span class="text-[clamp(30px,3.2vh,44px)] leading-none font-extrabold tracking-tight text-white">
               {openSourceConfig.totalContributions}
             </span>
-            <div class="flex flex-col gap-1 min-w-0">
-              <span class="text-[10px] font-mono font-bold tracking-[0.08em] text-main uppercase">
+            <div class="flex flex-col gap-0.5 min-w-0">
+              <span class="text-[clamp(9px,0.68vw,10.5px)] font-mono font-bold tracking-[0.08em] text-main uppercase">
                 TOTAL CONTRIBUTIONS
               </span>
-              <span class="text-[9.5px] font-mono tracking-[0.05em] text-[#C8BAC3] uppercase">
+              <span class="text-[clamp(8.5px,0.65vw,10px)] font-mono tracking-[0.05em] text-[#C8BAC3] uppercase">
                 {openSourceConfig.monthlyDelta} · {openSourceConfig.repoCountLabel}
               </span>
             </div>
           </div>
 
-          <!-- 4-segment language bar -->
           <div class="flex items-center gap-[3px] h-1 w-full">
             {#each openSourceConfig.languages as lang}
               <span
@@ -413,9 +412,9 @@
             {/each}
           </div>
 
-          <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center justify-between gap-1.5">
             {#each openSourceConfig.languages as lang}
-              <span class="inline-flex items-center gap-1.5 text-[9px] font-mono text-[#C8BAC3]">
+              <span class="inline-flex items-center gap-1 text-[9px] font-mono text-[#C8BAC3]">
                 <span class="w-1.5 h-1.5 rounded-full" style={`background-color: ${lang.color};`}></span>
                 <span>{lang.name} {lang.percent}%</span>
               </span>
@@ -424,30 +423,30 @@
         </div>
 
         <!-- 3 Hairline-divided Repos -->
-        <div class="relative flex flex-col divide-y divide-white/10 pt-2 border-t border-white/10 flex-1 justify-between">
+        <div class="relative flex flex-col divide-y divide-white/10 pt-2 border-t border-white/10 flex-1 min-h-0 justify-evenly">
           {#each openSourceConfig.repos as repo}
             <a
               href={repo.href}
               target="_blank"
               rel="noopener noreferrer"
-              class="py-2.5 first:pt-1 last:pb-0 flex flex-col gap-1 group/repo"
+              class="py-1 first:pt-0.5 last:pb-0 flex flex-col gap-0.5 group/repo"
             >
               <div class="flex items-center justify-between gap-2">
-                <span class="text-[13.5px] font-bold text-white group-hover/repo:text-main transition-colors truncate">
+                <span class="text-[clamp(12px,0.9vw,14px)] font-bold text-white group-hover/repo:text-main transition-colors truncate">
                   {repo.name}
                 </span>
                 <span
-                  class="text-[9.5px] font-mono shrink-0 {repo.accentStatus
+                  class="text-[9px] font-mono shrink-0 {repo.accentStatus
                     ? 'text-main font-bold'
                     : 'text-[#C8BAC3]'}"
                 >
                   {repo.status} ↗
                 </span>
               </div>
-              <p class="text-[11.5px] text-[#A99AA4] leading-snug line-clamp-1">
+              <p class="text-[clamp(10.5px,0.78vw,12px)] text-[#A99AA4] leading-snug line-clamp-1">
                 {repo.description}
               </p>
-              <span class="inline-flex items-center gap-1.5 text-[9px] font-mono text-[#C8BAC3] mt-0.5">
+              <span class="inline-flex items-center gap-1.5 text-[8.5px] font-mono text-[#C8BAC3]">
                 <span class="w-1.5 h-1.5 rounded-full" style={`background-color: ${repo.dotColor};`}></span>
                 <span>{repo.stackLabel}</span>
               </span>
@@ -459,10 +458,11 @@
       <!-- ARTWORKS -->
       <section
         aria-label="Artworks"
-        class="md:col-span-6 rounded-[24px] bg-[#110D19] border border-white/10 p-5 sm:px-[22px] sm:py-5 flex flex-col gap-3.5"
+        class="chaos-card chaos-stagger md:col-span-6 rounded-[22px] bg-[#110D19] border border-white/10 px-[var(--bento-pad-x)] py-[var(--bento-pad-y)] flex flex-col gap-3 min-h-0"
+        style="--stagger-idx: 5;"
       >
-        <div class="flex items-center justify-between gap-2">
-          <h2 class="text-[18px] font-extrabold tracking-tight text-white">Artworks</h2>
+        <div class="flex items-center justify-between gap-2 shrink-0">
+          <h2 class="text-[clamp(15.5px,1.2vw,19px)] font-extrabold tracking-tight text-white">Artworks</h2>
           <button
             type="button"
             onclick={onOpenArtworks}
@@ -472,7 +472,7 @@
           </button>
         </div>
 
-        <div class="grid grid-cols-3 gap-3 flex-1 min-h-[260px] lg:min-h-[340px]">
+        <div class="grid grid-cols-3 gap-2.5 flex-1 min-h-[210px] lg:min-h-0">
           {#each featuredArtworks as art}
             <button
               type="button"
@@ -490,7 +490,7 @@
                 class="pointer-events-none absolute inset-0"
                 style="background: linear-gradient(180deg, rgba(8,6,11,0.06) 0%, rgba(8,6,11,0.92) 100%);"
               ></div>
-              <span class="relative z-10 flex h-full items-end p-2.5 text-[12px] font-bold text-white leading-tight group-hover/art:text-main transition-colors">
+              <span class="relative z-10 flex h-full items-end p-2.5 text-[clamp(11px,0.85vw,13px)] font-bold text-white leading-tight group-hover/art:text-main transition-colors">
                 {shortArtworkTitle(art.title)}
               </span>
             </button>

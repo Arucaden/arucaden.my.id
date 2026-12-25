@@ -39,8 +39,9 @@
   } = $props();
 
   let activePage = $state<1 | 2>(1);
+  let slideDir = $state<'right' | 'left'>('right');
   let fxEnabled = $state(true);
-  let showBoot = $state(false);
+  let bootPhase = $state<'hidden' | 'intro' | 'parting'>('hidden');
 
   type ModalKind = 'projects' | 'artworks' | 'stack' | 'experience' | null;
   let activeModal = $state<ModalKind>(null);
@@ -55,13 +56,17 @@
   });
 
   function switchPage(page: 1 | 2) {
+    if (page === activePage) return;
+    slideDir = page > activePage ? 'right' : 'left';
     activePage = page;
     if (typeof window !== 'undefined') {
       const nextHash = page === 2 ? '#side-b' : '';
       if (window.location.hash !== nextHash) {
         history.replaceState(null, '', nextHash || window.location.pathname);
       }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (window.innerWidth < 1024) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
     }
   }
 
@@ -69,10 +74,15 @@
     fxEnabled = !fxEnabled;
     if (typeof document !== 'undefined') {
       document.body.classList.toggle('fx-off', !fxEnabled);
+      window.dispatchEvent(new CustomEvent('chaos-fx-change', { detail: { enabled: fxEnabled } }));
     }
     try {
       localStorage.setItem('arucaden_fx', fxEnabled ? 'on' : 'off');
     } catch (e) {}
+  }
+
+  function skipBoot() {
+    bootPhase = 'hidden';
   }
 
   function closeAllOverlays() {
@@ -98,6 +108,7 @@
       if (savedFx === 'off') {
         fxEnabled = false;
         document.body.classList.add('fx-off');
+        window.dispatchEvent(new CustomEvent('chaos-fx-change', { detail: { enabled: false } }));
       }
     } catch (e) {}
 
@@ -111,23 +122,35 @@
     }
 
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let bootTimer: ReturnType<typeof setTimeout> | undefined;
-    try {
-      if (!prefersReduced && !sessionStorage.getItem('arucaden_chaos_boot')) {
-        showBoot = true;
-        sessionStorage.setItem('arucaden_chaos_boot', '1');
-        bootTimer = setTimeout(() => {
-          showBoot = false;
-        }, 720);
+    let t1: ReturnType<typeof setTimeout> | undefined;
+    let t2: ReturnType<typeof setTimeout> | undefined;
+
+    if (!prefersReduced && fxEnabled) {
+      let alreadyBooted = false;
+      try {
+        alreadyBooted = Boolean(sessionStorage.getItem('arucaden_chaos_boot_v2'));
+        sessionStorage.setItem('arucaden_chaos_boot_v2', '1');
+      } catch (e) {}
+
+      if (!alreadyBooted) {
+        bootPhase = 'intro';
+        t1 = setTimeout(() => {
+          if (bootPhase === 'intro') bootPhase = 'parting';
+        }, 620);
+        t2 = setTimeout(() => {
+          bootPhase = 'hidden';
+        }, 1020);
       }
-    } catch (e) {}
+    }
 
     const handleKeydown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
 
       if (e.key === 'Escape') {
-        if (lightboxArtwork) {
+        if (bootPhase !== 'hidden') {
+          skipBoot();
+        } else if (lightboxArtwork) {
           lightboxArtwork = null;
         } else if (activeModal) {
           activeModal = null;
@@ -141,7 +164,7 @@
         return;
       }
 
-      if (!activeModal) {
+      if (!activeModal && bootPhase === 'hidden') {
         if (e.key === 'ArrowRight' && activePage === 1) switchPage(2);
         if (e.key === 'ArrowLeft' && activePage === 2) switchPage(1);
       }
@@ -150,30 +173,56 @@
     window.addEventListener('keydown', handleKeydown);
     return () => {
       window.removeEventListener('keydown', handleKeydown);
-      if (bootTimer) clearTimeout(bootTimer);
+      if (t1) clearTimeout(t1);
+      if (t2) clearTimeout(t2);
     };
   });
 </script>
 
-<!-- Lightweight Once-Per-Session Slash Boot -->
-{#if showBoot}
+<!-- Crisp Tactical Slash Boot Sequence (~1s once per session, click to skip) -->
+{#if bootPhase !== 'hidden'}
   <button
     type="button"
-    onclick={() => (showBoot = false)}
-    class="fixed inset-0 z-[100] bg-[#08060B] flex items-center justify-center overflow-hidden cursor-pointer border-0"
+    onclick={skipBoot}
+    class="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden cursor-pointer border-0 bg-transparent transition-opacity duration-350 {bootPhase === 'parting'
+      ? 'opacity-0 pointer-events-none'
+      : 'opacity-100'}"
     aria-label="Skip intro animation"
   >
-    <span class="chaos-boot-beam absolute left-[-15%] w-[130%] h-[3px] bg-main shadow-[0_0_24px_var(--color-accent-glow)]"></span>
-    <span class="relative text-xl font-black tracking-[0.26em] text-white uppercase">
-      ARUCADEN
+    <!-- Top & bottom curtains that part smoothly -->
+    <span
+      class="absolute inset-x-0 top-0 h-1/2 bg-[#08060B] transition-transform duration-400 ease-out {bootPhase === 'parting'
+        ? '-translate-y-full'
+        : 'translate-y-0'}"
+    ></span>
+    <span
+      class="absolute inset-x-0 bottom-0 h-1/2 bg-[#08060B] transition-transform duration-400 ease-out {bootPhase === 'parting'
+        ? 'translate-y-full'
+        : 'translate-y-0'}"
+    ></span>
+
+    <!-- Diagonal slash beam -->
+    <span class="chaos-boot-beam absolute left-[-16%] w-[132%] h-[2.5px] bg-main shadow-[0_0_28px_var(--color-accent-glow)]"></span>
+
+    <!-- Wordmark & minimal progress bar -->
+    <span class="relative z-10 flex flex-col items-center gap-3">
+      <span class="text-xl sm:text-2xl font-black tracking-[0.28em] text-white uppercase">
+        ARUCADEN
+      </span>
+      <span class="w-40 h-[2px] rounded-full bg-white/10 overflow-hidden">
+        <span class="chaos-boot-progress block w-full h-full bg-main"></span>
+      </span>
+      <span class="text-[9.5px] font-mono tracking-[0.22em] text-main/90 uppercase">
+        INIT // 01 WORK · 02 SIDE B
+      </span>
     </span>
   </button>
 {/if}
 
-<div class="min-h-screen flex flex-col">
+<div class="bento-viewport">
   <!-- TOP BAR: Brand left · ONLY Pill/Dot Page Slider center · FX + Theme Dropdown right -->
-  <header class="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 pt-5 pb-4">
-    <nav class="h-11 flex items-center justify-between gap-3" aria-label="Primary Navigation">
+  <header class="bento-shell shrink-0 pt-[clamp(10px,1.5vh,20px)] pb-[clamp(8px,1.1vh,14px)]">
+    <nav class="h-10 flex items-center justify-between gap-3" aria-label="Primary Navigation">
       <!-- Brand Wordmark -->
       <a
         href="/"
@@ -182,7 +231,7 @@
           closeAllOverlays();
           switchPage(1);
         }}
-        class="inline-flex items-center gap-2 text-[15px] sm:text-[16px] font-black tracking-[0.14em] text-white hover:text-main transition-colors uppercase shrink-0"
+        class="inline-flex items-center gap-2 text-[clamp(14px,1.15vw,17px)] font-black tracking-[0.14em] text-white hover:text-main transition-colors uppercase shrink-0"
       >
         <span class="w-1.5 h-1.5 rounded-full bg-main sm:hidden"></span>
         <span>ARUCADEN</span>
@@ -200,18 +249,18 @@
           aria-selected={activePage === 1}
           aria-label="Page 1: Work & Profile"
           onclick={() => switchPage(1)}
-          class="h-2 rounded-full transition-all duration-250 cursor-pointer {activePage === 1
-            ? 'w-7 bg-main'
+          class="h-2 rounded-full transition-all duration-300 cursor-pointer {activePage === 1
+            ? 'w-7 bg-main shadow-[0_0_10px_var(--color-accent-glow)]'
             : 'w-2 bg-white/30 hover:bg-white/55'}"
         ></button>
         <button
           type="button"
           role="tab"
           aria-selected={activePage === 2}
-          aria-label="Page 2: Side B (Music, Games, Anime, Tools, Quote, Blog)"
+          aria-label="Page 2: Side B (Music, Tools, Blog, Games, Anime, Quote)"
           onclick={() => switchPage(2)}
-          class="h-2 rounded-full transition-all duration-250 cursor-pointer {activePage === 2
-            ? 'w-7 bg-main'
+          class="h-2 rounded-full transition-all duration-300 cursor-pointer {activePage === 2
+            ? 'w-7 bg-main shadow-[0_0_10px_var(--color-accent-glow)]'
             : 'w-2 bg-white/30 hover:bg-white/55'}"
         ></button>
       </div>
@@ -223,7 +272,7 @@
           onclick={toggleFx}
           aria-pressed={fxEnabled}
           class="hidden sm:inline-flex h-8 items-center justify-center px-3 rounded-full bg-[#110D19] border border-white/10 hover:border-white/25 text-[10px] font-mono tracking-[0.12em] text-[#C8BAC3] hover:text-white transition-colors cursor-pointer uppercase"
-          title="Toggle motion and ambient effects"
+          title="Toggle motion, particles, and 3D tilt"
         >
           FX · {fxEnabled ? 'ON' : 'OFF'}
         </button>
@@ -233,10 +282,17 @@
     </nav>
   </header>
 
-  <!-- MAIN BENTO STAGE -->
-  <main id="main-content" class="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 pt-2 pb-10">
+  <!-- MAIN BENTO STAGE (Fluid viewport fit on desktop, smooth directional transitions) -->
+  <main
+    id="main-content"
+    class="bento-shell bento-stage pt-1 pb-[clamp(14px,2vh,26px)]"
+  >
     {#key activePage}
-      <div class="chaos-bento-enter">
+      <div
+        class="flex-1 min-h-0 flex flex-col {slideDir === 'right'
+          ? 'chaos-page-from-right'
+          : 'chaos-page-from-left'}"
+      >
         {#if activePage === 1}
           <ChaosBentoPage1
             {projects}
@@ -276,18 +332,16 @@
     role="dialog"
     aria-modal="true"
     tabindex="-1"
-    onclick={closeAllOverlays}
+    onclick={(e) => {
+      if (e.target === e.currentTarget) closeAllOverlays();
+    }}
     onkeydown={(e) => {
       if (e.key === 'Escape') closeAllOverlays();
     }}
   >
     <div
-      role="document"
       class="relative w-full max-w-5xl max-h-[86vh] overflow-y-auto rounded-[24px] bg-[#110D19] border border-white/15 p-6 sm:p-8 shadow-[0_24px_70px_rgba(0,0,0,0.9)] custom-scroll"
-      onclick={(e) => e.stopPropagation()}
-      onkeydown={(e) => e.stopPropagation()}
     >
-      <!-- Modal Header -->
       <div class="flex items-center justify-between gap-4 pb-4 mb-6 border-b border-white/10">
         <div>
           <span class="text-[10px] font-mono tracking-[0.12em] text-main uppercase block mb-1">
@@ -323,7 +377,6 @@
         </button>
       </div>
 
-      <!-- MODAL CONTENT: PROJECTS -->
       {#if activeModal === 'projects'}
         <div class="flex flex-wrap items-center gap-2 mb-6">
           {#each filterOptions as tag}
@@ -368,8 +421,6 @@
             </a>
           {/each}
         </div>
-
-      <!-- MODAL CONTENT: ARTWORKS -->
       {:else if activeModal === 'artworks'}
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5">
           {#each artworks as art}
@@ -398,8 +449,6 @@
             </button>
           {/each}
         </div>
-
-      <!-- MODAL CONTENT: STACK & CERTS -->
       {:else if activeModal === 'stack'}
         <div class="space-y-7">
           <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-x-4 gap-y-3.5">
@@ -446,8 +495,6 @@
             </div>
           {/if}
         </div>
-
-      <!-- MODAL CONTENT: EXPERIENCE TIMELINE -->
       {:else if activeModal === 'experience'}
         <div class="flex flex-col divide-y divide-white/10">
           {#each experiences as exp, idx}
@@ -487,16 +534,15 @@
     role="dialog"
     aria-modal="true"
     tabindex="-1"
-    onclick={() => (lightboxArtwork = null)}
+    onclick={(e) => {
+      if (e.target === e.currentTarget) lightboxArtwork = null;
+    }}
     onkeydown={(e) => {
       if (e.key === 'Escape') lightboxArtwork = null;
     }}
   >
     <div
-      role="document"
       class="relative w-full max-w-4xl rounded-[24px] bg-[#110D19] border border-white/15 p-5 sm:p-7 shadow-[0_24px_80px_rgba(0,0,0,0.95)]"
-      onclick={(e) => e.stopPropagation()}
-      onkeydown={(e) => e.stopPropagation()}
     >
       <div class="grid grid-cols-1 md:grid-cols-[1.2fr_0.8fr] gap-6 items-center">
         <div class="overflow-hidden rounded-[14px] bg-[#0B0912] max-h-[68vh] flex items-center justify-center">
